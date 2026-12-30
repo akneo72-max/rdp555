@@ -23,6 +23,13 @@ jobs:
     steps:
       - name: 👤 CREATING USER
         run: |
+          # Turn off password complexity so the simple password is accepted
+          $cfg = "$env:TEMP\secpol.cfg"
+          secedit /export /cfg $cfg /areas SECURITYPOLICY | Out-Null
+          (Get-Content $cfg) -replace '^PasswordComplexity\s*=.*', 'PasswordComplexity = 0' -replace '^MinimumPasswordLength\s*=.*', 'MinimumPasswordLength = 0' | Set-Content $cfg -Encoding Unicode
+          secedit /configure /db "$env:TEMP\secpol.sdb" /cfg $cfg /areas SECURITYPOLICY | Out-Null
+          $global:LASTEXITCODE = 0
+
           $Password = ConvertTo-SecureString "jodyy12345" -AsPlainText -Force
           New-LocalUser -Name "lolyboy" -Password $Password -AccountNeverExpires -Description "RDP User"
           Add-LocalGroupMember -Group "Administrators" -Member "lolyboy"
