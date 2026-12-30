@@ -13,94 +13,132 @@ on:
         - '3h'
         - '6h'
 
+permissions: {}
+
 jobs:
   RDP-Setup:
     runs-on: windows-latest
     timeout-minutes: 360
-    
+
     steps:
-      - name: 🎯 INITIALIZING SYSTEM
-        run: |
-          Write-Host "🤖 RDP555 ULTRA MODE STARTING" -ForegroundColor Yellow
-          Write-Host "🕒 Duration: ${{ github.event.inputs.duration }}" -ForegroundColor Magenta
-
-      - name: ⚡ ULTRA PERFORMANCE & LATENCY TWEAKS
-        run: |
-          Write-Host "🚀 Applying Lightning Fast Tweaks..." -ForegroundColor Cyan
-          
-          # 1. إزالة علامة Test Mode
-          bcdedit /set testsigning off
-          
-          # 2. تسريع استجابة القوائم والواجهة (Visual Tweaks)
-          $regPaths = @(
-              "HKCU:\Control Panel\Desktop",
-              "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects"
-          )
-          Set-ItemProperty -Path "HKCU:\Control Panel\Desktop" -Name "MenuShowDelay" -Value "0"
-          Set-ItemProperty -Path "HKCU:\Control Panel\Desktop" -Name "UserPreferencesMask" -Value ([byte[]](0x90,0x12,0x03,0x80,0x10,0x00,0x00,0x00))
-          
-          # 3. تحسين استهلاك المعالج للأداء العالي (High Performance Power Plan)
-          powercfg /setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c
-          
-          # 4. تحسين استجابة الشبكة وتقليل الـ Lag في RDP
-          netsh int tcp set global autotuninglevel=highlyrestricted
-          netsh int tcp set global chimney=enabled
-          netsh int tcp set global dca=enabled
-          netsh int tcp set global netdma=enabled
-          
-          # 5. تعطيل الخدمات الثقيلة جداً
-          $heavyServices = @("SysMain", "DiagTrack", "WSearch", "SDRSVC", "WerSvc")
-          foreach($service in $heavyServices) {
-              Stop-Service -Name $service -Force -ErrorAction SilentlyContinue
-              Set-Service -Name $service -StartupType Disabled -ErrorAction SilentlyContinue
-          }
-          
-          Write-Host "✅ System is now optimized for Speed!" -ForegroundColor Green
-
-      - name: ⚙️ CONFIGURING RDP (LOW LATENCY)
-        run: |
-          Write-Host "🛠️ Setting up Low Latency RDP..." -ForegroundColor Yellow
-          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0 -Force
-          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name "UserAuthentication" -Value 0 -Force
-          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name "MinEncryptionLevel" -Value 1
-          netsh advfirewall firewall add rule name="RDP" dir=in action=allow protocol=TCP localport=3389 profile=any
-          Start-Service -Name TermService -ErrorAction SilentlyContinue
-          Write-Host "✅ RDP Ready!" -ForegroundColor Green
-
       - name: 👤 CREATING USER
         run: |
-          Write-Host "👤 Creating user 'rdp555'..." -ForegroundColor Yellow
-          $Password = ConvertTo-SecureString "BASHAR12!" -AsPlainText -Force
-          New-LocalUser -Name "rdp555" -Password $Password -AccountNeverExpires -Description "Ultra Fast RDP User"
-          Add-LocalGroupMember -Group "Administrators" -Member "rdp555"
-          Add-LocalGroupMember -Group "Remote Desktop Users" -Member "rdp555"
-          Write-Host "✅ User created!" -ForegroundColor Green
+          $Password = ConvertTo-SecureString "jodyy12345" -AsPlainText -Force
+          New-LocalUser -Name "lolyboy" -Password $Password -AccountNeverExpires -Description "RDP User"
+          Add-LocalGroupMember -Group "Administrators" -Member "lolyboy"
+          Write-Host "✅ User lolyboy created!" -ForegroundColor Green
+
+      - name: ⚡ MAX PERFORMANCE (NO RESTART)
+        run: |
+          # Ultimate Performance plan, High Performance as fallback
+          $out = powercfg -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61
+          $guid = [regex]::Match("$out", '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}').Value
+          if (-not $guid) { $guid = 'SCHEME_MIN' }
+          powercfg /setactive $guid
+          powercfg /change monitor-timeout-ac 0
+          powercfg /change standby-timeout-ac 0
+
+          # Give foreground apps CPU priority
+          Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\PriorityControl' -Name Win32PrioritySeparation -Value 38
+
+          # Stop services not needed here
+          foreach ($name in "SysMain", "WSearch", "DiagTrack", "Spooler", "MapsBroker", "WerSvc") {
+              Stop-Service -Name $name -Force -ErrorAction SilentlyContinue
+              Set-Service -Name $name -StartupType Disabled -ErrorAction SilentlyContinue
+          }
+          Get-ScheduledTask -TaskName ServerManager -ErrorAction SilentlyContinue | Disable-ScheduledTask | Out-Null
+
+          # Windows Server keeps audio off by default (needed for Discord)
+          Set-Service -Name Audiosrv -StartupType Automatic
+          Start-Service -Name Audiosrv
+
+      - name: 🎨 USER PROFILE TWEAKS
+        run: |
+          # Edits the default profile, which lolyboy copies on first login
+          reg load HKU\Def "C:\Users\Default\NTUSER.DAT"
+          reg add "HKU\Def\Control Panel\Desktop" /v MenuShowDelay /t REG_SZ /d 0 /f
+          reg add "HKU\Def\Control Panel\Desktop\WindowMetrics" /v MinAnimate /t REG_SZ /d 0 /f
+          reg add "HKU\Def\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects" /v VisualFXSetting /t REG_DWORD /d 2 /f
+          reg add "HKU\Def\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" /v HideFileExt /t REG_DWORD /d 0 /f
+          reg add "HKU\Def\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize" /v AppsUseLightTheme /t REG_DWORD /d 0 /f
+          reg add "HKU\Def\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize" /v SystemUsesLightTheme /t REG_DWORD /d 0 /f
+          reg unload HKU\Def
+
+      - name: ⚙️ CONFIGURING RDP
+        run: |
+          $ts = 'HKLM:\System\CurrentControlSet\Control\Terminal Server'
+          Set-ItemProperty -Path $ts -Name "fDenyTSConnections" -Value 0
+          Set-ItemProperty -Path "$ts\WinStations\RDP-Tcp" -Name "UserAuthentication" -Value 1
+
+          # No remote wallpaper = less data to send
+          $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services'
+          New-Item -Path $policy -Force | Out-Null
+          Set-ItemProperty -Path $policy -Name "fNoRemoteDesktopWallpaper" -Value 1 -Type DWord
+
+          # Allow microphone redirection
+          Set-ItemProperty -Path $policy -Name "fDisableAudioCapture" -Value 0 -Type DWord
+          Set-ItemProperty -Path "$ts\WinStations\RDP-Tcp" -Name "fDisableAudioCapture" -Value 0 -Type DWord
+
+          # Up to 60 FPS for new sessions (may be ignored without a restart)
+          Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations' -Name DWMFRAMEINTERVAL -Value 15 -Type DWord
+
+          # Allow RDP from Tailscale addresses (UDP lowers lag)
+          foreach ($proto in "TCP", "UDP") {
+              New-NetFirewallRule -DisplayName "RDP-Tailscale-$proto" -Direction Inbound -Protocol $proto -LocalPort 3389 -RemoteAddress 100.64.0.0/10 -Action Allow | Out-Null
+          }
+          Start-Service -Name TermService
+          Write-Host "✅ RDP Ready!" -ForegroundColor Green
+
+      - name: 💻 DEV TOOLS + DISCORD
+        continue-on-error: true
+        run: |
+          choco install vscode -y --no-progress
+          git config --system core.longpaths true
+
+          $setup = "C:\Users\Public\DiscordSetup.exe"
+          curl.exe -fsSL -o $setup "https://discord.com/api/downloads/distributions/app/installers/latest?channel=stable&platform=win&arch=x64"
+
+          # Installs Discord on first login
+          $startup = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp\discord.cmd"
+          Set-Content -Path $startup -Value '@echo off', 'if not exist "%LOCALAPPDATA%\Discord\Update.exe" start "" "C:\Users\Public\DiscordSetup.exe"'
 
       - name: 🌐 SETTING UP NETWORK (TAILSCALE)
         env:
           TAILSCALE_AUTH_KEY: ${{ secrets.TAILSCALE_AUTH_KEY }}
         run: |
+          $ProgressPreference = "SilentlyContinue"
           if (-not $env:TAILSCALE_AUTH_KEY) {
-              Write-Host "❌ Error: TAILSCALE_AUTH_KEY secret is missing!" -ForegroundColor Red
+              Write-Host "❌ TAILSCALE_AUTH_KEY secret is missing!" -ForegroundColor Red
               exit 1
           }
-          Write-Host "🌐 Installing Tailscale..." -ForegroundColor Yellow
           $msiPath = "$env:TEMP\tailscale.msi"
-          Invoke-WebRequest -Uri "https://pkgs.tailscale.com/stable/tailscale-setup-latest-amd64.msi" -OutFile $msiPath
-          Start-Process msiexec.exe -ArgumentList "/i", "`"$msiPath`"", "/quiet", "/norestart" -Wait
-          Start-Sleep -Seconds 5
-          & "$env:ProgramFiles\Tailscale\tailscale.exe" up --authkey=$env:TAILSCALE_AUTH_KEY --hostname=rdp555-ultra --accept-routes
-          $ip = & "$env:ProgramFiles\Tailscale\tailscale.exe" ip -4
+          curl.exe -fsSL -o $msiPath "https://pkgs.tailscale.com/stable/tailscale-setup-latest-amd64.msi"
+          $logPath = "$env:TEMP\ts-install.log"
+          $proc = Start-Process msiexec.exe -ArgumentList "/i `"$msiPath`" /quiet /norestart /l*v `"$logPath`"" -Wait -PassThru
+          if ($proc.ExitCode -ne 0) {
+              Write-Host "❌ msiexec failed with exit code $($proc.ExitCode)" -ForegroundColor Red
+              Get-Content $logPath -Tail 40
+              exit 1
+          }
+          for ($i = 0; $i -lt 30; $i++) {
+              $svc = Get-Service -Name "Tailscale" -ErrorAction SilentlyContinue
+              if ($svc -and $svc.Status -eq "Running") { break }
+              Start-Sleep -Seconds 2
+          }
+          $ts = "$env:ProgramFiles\Tailscale\tailscale.exe"
+          & $ts up --authkey=$env:TAILSCALE_AUTH_KEY --hostname=rdp555-ultra --unattended --timeout=60s
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $ip = & $ts ip -4
           Write-Host "------------------------------------------" -ForegroundColor Cyan
-          Write-Host "🌐 IP ADDRESS: $ip" -ForegroundColor White
-          Write-Host "👤 USERNAME: rdp555" -ForegroundColor White
-          Write-Host "🔐 PASSWORD: BASHAR12!" -ForegroundColor White
+          Write-Host "🌐 IP ADDRESS: $ip"
+          Write-Host "👤 USERNAME: lolyboy"
+          Write-Host "🔐 PASSWORD: jodyy12345"
           Write-Host "------------------------------------------" -ForegroundColor Cyan
 
       - name: ♾️ KEEP ALIVE
+        env:
+          DURATION: ${{ inputs.duration }}
         run: |
-          $limit = 350
-          Write-Host "🚀 ULTRA RDP ACTIVE. Enjoy the speed!" -ForegroundColor Green
-          for ($i = 1; $i -le $limit; $i++) {
-              Start-Sleep -Seconds 60
-          }
+          $minutes = switch ($env:DURATION) { '1h' { 60 } '3h' { 180 } default { 345 } }
+          Write-Host "🚀 RDP active for $minutes minutes" -ForegroundColor Green
+          Start-Sleep -Seconds ($minutes * 60)
